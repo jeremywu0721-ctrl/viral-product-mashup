@@ -1,10 +1,10 @@
 ---
 name: viral-product-mashup
-description: Remix two to four high-performing short videos from the same author and same product category into a cohesive 9:16 vertical short video (1080x1920, 30fps) with zero extra ML model dependencies. Use whenever the user asks to mash up, splice, or batch-remix Qianchuan or WeChat Shop product videos (混剪, 双爆款拼接, 千川混剪, 微信小店混剪, 素材分类归档, 爆款素材融合), organize raw footage by author and category, or render linear A+B / A+B+C remixes with vocal-focused audio, unified BGM, and transition SFX.
+description: Fetch high-spend Qianchuan and WeChat Shop product videos by single-video ad spend (highest to lowest), organize them into same-author and same-category folders preserving original titles, and remix two to four videos into a cohesive 9:16 vertical short video (1080x1920, 30fps) with zero extra ML model dependencies. Use whenever the user asks to scrape or fetch top-spending footage (按消耗扒素材, 千川扒素材, 微信小店扒素材), mash up, splice, or batch-remix product videos (混剪, 双爆款拼接, 千川混剪, 微信小店混剪, 素材分类归档, 爆款素材融合), organize raw footage by author and category, or render linear A+B / A+B+C remixes with vocal-focused audio, unified BGM, and transition SFX.
 ---
 # Viral Product Mashup
 
-Remix 2 to 4 high-performing product short videos from the **same author and same product category** into a single cohesive 9:16 vertical short video (`1080x1920`, `30fps`), preserving original baked-in subtitles and bottom compliance disclaimers while keeping audio continuous with vocal-focused cleanup, unified BGM, and transition SFX.
+Fetch high-performing product videos by single-video ad spend (highest to lowest) and remix 2 to 4 videos from the **same author and same product category** into a single cohesive 9:16 vertical short video (`1080x1920`, `30fps`), preserving original baked-in subtitles and bottom compliance disclaimers while keeping audio continuous with vocal-focused cleanup, unified BGM, and transition SFX.
 
 This skill uses only Python 3 standard library plus `ffmpeg`/`ffprobe` (zero extra ML model dependencies) and works across **Windows, macOS, and Linux** in Antigravity, Codex, Claude Code, Gemini, and any agent supporting `SKILL.md`.
 
@@ -13,7 +13,8 @@ This skill uses only Python 3 standard library plus `ffmpeg`/`ffprobe` (zero ext
 ## Hard Rules (Non-Negotiable)
 
 - **Same author + same category only**: Never mix videos from different authors/creators or different product categories (for example, `青菀-中焦贴` may only pair with `青菀-中焦贴`, never with `叶下红-中焦贴` or `青菀-八髎贴`).
-- **Preserve original titles when organizing**: Keep every source video's original filename verbatim when classifying into folders so manual edits remain effortless.
+- **Spend-first footage fetching (no fixed boundary)**: When fetching footage from Qianchuan (千川) or WeChat Shop (微信小店), sort strictly by **single-video ad spend descending (单条视频消耗金额从高到低)**. Do not hardcode a fixed date range, Top-N cap, or minimum spend threshold; follow whatever range or count the user specifies for that run (or use the currently active dashboard view).
+- **Preserve original titles when fetching and organizing**: Keep every source video's original material title verbatim as its filename when downloading and classifying into folders so manual edits remain effortless.
 - **Linear structure without content overlap**: Use linear `A+B` (or `A+C`, `B+C`), and optionally 3-4 segments (`A+B+C` / `A+B+C+D`) when footage allows. Do **not** use sandwich structures (`A1+B+A2`). Never repeat the same selling point, pitch line, or product B-roll across stitched segments.
 - **Protect baked-in subtitles and compliance disclaimers**: Source videos already carry bold subtitles and bottom legal/medical disclaimers. Never crop away the bottom disclaimer and never burn a second overlapping subtitle layer on top.
 - **No deduplication at output**: Output clean master MP4s only. Do not generate `_去重输出` folders, MD5 tail padding, mirror flips, or forced speed/zoom dedup passes.
@@ -21,18 +22,35 @@ This skill uses only Python 3 standard library plus `ffmpeg`/`ffprobe` (zero ext
 
 ## When to Use
 
+- The user wants to fetch top-spending videos from Qianchuan or WeChat Shop dashboards sorted by single-video spend descending.
 - The user wants to organize raw product footage into clear `作者-品类` folders while preserving original filenames.
 - The user wants to remix 2-4 viral videos from the same author and category into new 9:16 ad creatives.
 - The user wants to strip conflicting background audio, preserve original voiceover, and lay a unified BGM plus transition SFX across stitched segments.
 
 ## Steps
 
+### 0. Optional: Fetch Top-Spending Footage (Qianchuan & WeChat Shop)
+
+Skip this step if the raw videos are already downloaded locally. When the user asks to automatically fetch/scrape footage (扒素材) in a browser-capable agent (such as Antigravity using the user's logged-in Chrome session):
+
+1. Open the **巨量千川** and/or **微信小店** ad material report page and apply whatever date range or product filter the user wants (no fixed boundary).
+2. Sort the video table by **single-video ad spend descending (消耗 / 消耗金额从高到低)**.
+3. Download the selected videos into `./原素材/千川/` or `./原素材/微信小店/`, renaming each downloaded file to its **exact original material title** from the dashboard (sanitizing only OS-illegal characters).
+4. Record the spend metadata in `./原素材/spend_rank.json` (or save the dashboard's exported CSV report):
+   ```json
+   [
+     {"title": "12.11-青菀-中焦贴7（3）", "spend": 18520.5, "channel": "千川"},
+     {"title": "11.20-微-青菀-中焦贴5", "spend": 14200.0, "channel": "微信小店"}
+   ]
+   ```
+5. Run Step 1 immediately afterward and **pause for user review** of the classified `<author>-<category>/` folders before rendering so the user can easily delete or swap any clips.
+
 ### 1. Organize Source Footage and Build Valid Pairings
 
 Before selecting clips, run `scripts/organize_and_group.py` on the raw footage directory to classify videos into clean `<author>-<category>/` folders (preserving original filenames) and list valid same-author, same-category combinations:
 
 ```bash
-# macOS / Linux
+# macOS / Linux (add --spend-file ./原素材/spend_rank.json or exported .csv to prioritize highest-spend pairs)
 python3 scripts/organize_and_group.py --src-dir ./原素材 --out-dir ./素材分类 --mode copy --group-size 2
 
 # Windows (PowerShell / CMD)
@@ -40,6 +58,7 @@ python scripts/organize_and_group.py --src-dir ./原素材 --out-dir ./素材分
 ```
 
 - Use `--mode report` to inspect grouping without copying files, `--mode copy` (safe default) to copy into classified folders, or `--mode move` if the user wants in-place tidying.
+- Pass `--spend-file <path.json|path.csv>` when spend data is available to sort files and `valid_combinations` by highest spend first. Optional `--min-spend` and `--top-n` flags are supported only when explicitly requested.
 - Use `--group-size 2` for standard `A+B` pairs, or `3`/`4` for multi-segment mixes.
 - Review `grouping_manifest.json` and confirm every pair shares the exact same `author` and `category`.
 
