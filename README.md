@@ -1,0 +1,46 @@
+# Viral Product Mashup (双爆款/多段产品混剪通用 Skill)
+
+面向千川、微信小店、抖音、小红书 9:16 竖屏带货投流素材的跨模型通用 Agent Skill。**零额外 AI 模型依赖**（仅需 Python 3 标准库 + `ffmpeg`/`ffprobe`），兼容 **Google Antigravity**、**Codex**、**Claude Code**、**Gemini** 等所有支持 `SKILL.md` 规范的 AI 工具。
+
+## 核心规则
+
+1. **同作者 + 同品类硬约束**：只允许同一作者、同一品类的素材互相混剪，严禁跨作者或跨品类混搭。
+2. **清晰分类归档 + 保留原名**：整理素材时按 `<作者>-<品类>/` 自动建目录，文件严格保留原素材标题，方便人工随时增删改。
+3. **线性无重合拼接**：支持 `A+B`（默认）以及 3-4 段 `A+B+C` / `A+B+C+D` 线性拼接（不做三明治结构），要求各段内容与画面不重复。
+4. **保原人声 + 重配统一 BGM & 转场音效**：内置人声频段聚焦降噪、贯穿全片的统一 BGM（带人声自动闪避）及切点转场音效（SFX），并保护底部合规免责声明不被裁切。
+5. **不做去重**：输出标准 `1080x1920 30fps H.264/AAC` 干净成片，去重留给人工自有流程处理。
+6. **标准成片命名**：自动输出 `日期-余甘-品类名编号（原素材标题a+原素材标题b）.mp4`。
+
+## 目录结构
+
+```text
+viral-product-mashup/
+├── SKILL.md                        # 跨模型通用技能指令
+├── README.md                       # 安装与使用说明
+└── scripts/
+    ├── organize_and_group.py       # 按作者/品类分类归档 + 生成合法同组配对
+    ├── probe_and_scenes.py         # 探测分辨率/时长 + 静音断句 + 镜头切点 + 1秒缩略图拼图
+    └── render_mashup.py            # 9:16 归一化渲染 + 转场 + 人声/BGM/音效混音 + QA 抽帧
+```
+
+## 环境依赖
+
+- Python 3.9+（仅使用标准库，无需 `pip install`）
+- `ffmpeg` 与 `ffprobe`
+  - macOS: `brew install ffmpeg`
+  - Ubuntu/Debian: `sudo apt-get install ffmpeg`
+
+## 如何在各 AI 工具中安装使用
+
+### 1. Codex
+将本目录复制到 `~/.codex/skills/viral-product-mashup/`，重启或新开对话即可自动触发。
+
+### 2. Google Antigravity
+将本目录放入 Antigravity 的全局或工作区 `skills/viral-product-mashup/` 目录（或通过 `/migrate-agent-settings` 从 `~/.codex/skills/` 导入）。
+
+### 3. Claude Code / 其他支持 Agent Skills 的工具
+将本目录放入 `.claude/skills/viral-product-mashup/` 或 `~/.claude/skills/viral-product-mashup/`。
+
+### 4. 典型触发话术
+- “帮我把 `原素材/` 按作者和品类分类归档，保留原文件名。”
+- “从 `青菀-中焦贴` 里挑两条不重合的素材做一条 9:16 混剪，保人声配统一 BGM，按 12.29-余甘-中焦贴1 命名。”
