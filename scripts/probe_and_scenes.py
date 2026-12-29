@@ -7,13 +7,61 @@ import json
 import math
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 
+def configure_stdio():
+    """Ensure UTF-8 output on Windows consoles (avoids GBK/cp936 UnicodeEncodeError)."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
+
+
+def resolve_bin(name: str) -> str:
+    """Locate ffmpeg/ffprobe across Windows, macOS, and Linux."""
+    found = shutil.which(name)
+    if found:
+        return found
+    candidates = []
+    if os.name == "nt":
+        exe = f"{name}.exe"
+        local_app = os.environ.get("LOCALAPPDATA", "")
+        program_files = os.environ.get("ProgramFiles", r"C:\Program Files")
+        candidates = [
+            os.path.join(local_app, "Microsoft", "WinGet", "Links", exe),
+            os.path.join(r"C:\ffmpeg\bin", exe),
+            os.path.join(program_files, "ffmpeg", "bin", exe),
+        ]
+    else:
+        candidates = [
+            f"/opt/homebrew/bin/{name}",
+            f"/usr/local/bin/{name}",
+            f"/usr/bin/{name}",
+        ]
+    for c in candidates:
+        if c and os.path.isfile(c):
+            return c
+    hint = "winget install Gyan.FFmpeg" if os.name == "nt" else "brew install ffmpeg"
+    raise FileNotFoundError(f"'{name}' not found in PATH. Please install ffmpeg (e.g. `{hint}`).")
+
+
 def run_cmd(cmd):
-    proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    if cmd and cmd[0] in {"ffmpeg", "ffprobe"}:
+        cmd = [resolve_bin(cmd[0]), *cmd[1:]]
+    proc = subprocess.run(
+        cmd,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
     return proc.returncode, proc.stdout, proc.stderr
 
 
@@ -97,11 +145,21 @@ def build_contact_sheet(path: str, duration: float, out_jpg: str, interval: floa
     cols = 6
     rows = int(math.ceil(num_frames / cols))
 
+    font_opt = ""
+    if os.name == "nt":
+        win_dir = os.environ.get("WINDIR", r"C:\Windows")
+        for font_name in ("arial.ttf", "consola.ttf", "msyh.ttc"):
+            candidate = os.path.join(win_dir, "Fonts", font_name)
+            if os.path.isfile(candidate):
+                escaped = candidate.replace("\\", "/").replace(":", r"\:")
+                font_opt = f"fontfile='{escaped}':"
+                break
+
     vf = (
         f"fps=1/{eff_interval:.4f},"
         f"scale=270:480:force_original_aspect_ratio=decrease,"
         f"pad=270:480:(ow-iw)/2:(oh-ih)/2:color=black,"
-        f"drawtext=text='%{{pts\\:hms}}':x=8:y=8:fontsize=22:fontcolor=yellow:box=1:boxcolor=black@0.7,"
+        f"drawtext={font_opt}text='%{{pts\\:hms}}':x=8:y=8:fontsize=22:fontcolor=yellow:box=1:boxcolor=black@0.7,"
         f"tile={cols}x{rows}"
     )
     cmd = [
@@ -123,6 +181,7 @@ def build_contact_sheet(path: str, duration: float, out_jpg: str, interval: floa
 
 
 def main():
+    configure_stdio()
     parser = argparse.ArgumentParser(
         description="Probe videos, detect scene cuts & silence pauses, and extract 1s contact sheets."
     )

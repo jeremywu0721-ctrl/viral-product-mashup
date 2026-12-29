@@ -25,6 +25,25 @@ CATEGORY_NORMALIZE = {
 }
 
 
+WIN_INVALID_CHARS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
+
+
+def configure_stdio():
+    """Ensure UTF-8 output on Windows consoles (avoids GBK/cp936 UnicodeEncodeError)."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
+
+
+def sanitize_folder_name(name: str) -> str:
+    """Make folder names safe across Windows, macOS, and Linux."""
+    cleaned = WIN_INVALID_CHARS.sub("_", name).strip().rstrip(". ")
+    return cleaned or "未分类"
+
+
 def parse_author_and_category(filepath: Path) -> tuple[str, str]:
     """Infer (author, category) from filename and immediate parent folder name."""
     stem = filepath.stem
@@ -74,6 +93,7 @@ def parse_author_and_category(filepath: Path) -> tuple[str, str]:
 
 
 def main():
+    configure_stdio()
     parser = argparse.ArgumentParser(
         description="Organize raw footage by author+category (keeping original titles) and list valid combinations."
     )
@@ -105,7 +125,7 @@ def main():
         if path.name.startswith("."):
             continue
         author, category = parse_author_and_category(path)
-        bucket_key = f"{author}-{category}"
+        bucket_key = sanitize_folder_name(f"{author}-{category}")
 
         final_path = path
         if args.mode in {"copy", "move"} and out_root is not None:

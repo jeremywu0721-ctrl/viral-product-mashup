@@ -6,7 +6,9 @@ description: Remix two to four high-performing short videos from the same author
 
 Remix 2 to 4 high-performing product short videos from the **same author and same product category** into a single cohesive 9:16 vertical short video (`1080x1920`, `30fps`), preserving original baked-in subtitles and bottom compliance disclaimers while keeping audio continuous with vocal-focused cleanup, unified BGM, and transition SFX.
 
-This skill uses only Python 3 standard library plus `ffmpeg`/`ffprobe` (zero extra ML model dependencies) and works across Antigravity, Codex, Claude Code, Gemini, and any agent supporting `SKILL.md`.
+This skill uses only Python 3 standard library plus `ffmpeg`/`ffprobe` (zero extra ML model dependencies) and works across **Windows, macOS, and Linux** in Antigravity, Codex, Claude Code, Gemini, and any agent supporting `SKILL.md`.
+
+> **Cross-platform command note**: Use `python` (or `py -3`) on **Windows**, and `python3` on **macOS / Linux**. Forward-slash paths (`./素材分类/...`) work identically on all platforms.
 
 ## Hard Rules (Non-Negotiable)
 
@@ -30,7 +32,11 @@ This skill uses only Python 3 standard library plus `ffmpeg`/`ffprobe` (zero ext
 Before selecting clips, run `scripts/organize_and_group.py` on the raw footage directory to classify videos into clean `<author>-<category>/` folders (preserving original filenames) and list valid same-author, same-category combinations:
 
 ```bash
+# macOS / Linux
 python3 scripts/organize_and_group.py --src-dir ./原素材 --out-dir ./素材分类 --mode copy --group-size 2
+
+# Windows (PowerShell / CMD)
+python scripts/organize_and_group.py --src-dir ./原素材 --out-dir ./素材分类 --mode copy --group-size 2
 ```
 
 - Use `--mode report` to inspect grouping without copying files, `--mode copy` (safe default) to copy into classified folders, or `--mode move` if the user wants in-place tidying.
@@ -42,7 +48,11 @@ python3 scripts/organize_and_group.py --src-dir ./原素材 --out-dir ./素材�
 Run `scripts/probe_and_scenes.py` on the selected source videos (2 to 4 files from the same `author` + `category` folder):
 
 ```bash
+# macOS / Linux
 python3 scripts/probe_and_scenes.py --inputs "source_a.mp4" "source_b.mp4" --out-dir ./mashup_work/probe
+
+# Windows (PowerShell / CMD)
+python scripts/probe_and_scenes.py --inputs "source_a.mp4" "source_b.mp4" --out-dir ./mashup_work/probe
 ```
 
 This outputs:
@@ -110,7 +120,11 @@ Write `plan.json`:
 Run `scripts/render_mashup.py`:
 
 ```bash
+# macOS / Linux
 python3 scripts/render_mashup.py --plan ./mashup_work/plan.json --qa-sheet ./mashup_work/qa_contact.jpg
+
+# Windows (PowerShell / CMD)
+python scripts/render_mashup.py --plan ./mashup_work/plan.json --qa-sheet ./mashup_work/qa_contact.jpg
 ```
 
 The script automatically:
@@ -136,3 +150,4 @@ Before handing off the rendered MP4:
 - **No heavy-BGM separation magic in pure ffmpeg**: `vocal_mode: "clean_voice"` uses ffmpeg EQ and denoising to emphasize speech and reduce light background music while keeping zero extra ML dependencies. If a source video has very loud baked-in music, keep the new BGM subtle (`volume: 0.12-0.16`) or pass pre-separated vocal stems via `clip.vocal_source`.
 - **Cross-author leakage**: If filenames do not follow standard `日期-作者-品类` conventions, verify the author and product visually on the contact sheets before approving any pairing.
 - **Keep bottom safe**: Always use aspect-preserving scaling (`1080x1920`) without aggressive zoom/crop so the mandatory bottom legal disclaimer stays 100% readable.
+- **Windows compatibility**: All scripts force UTF-8 I/O (preventing GBK/cp936 crashes on Chinese filenames), sanitize Windows-illegal filename characters (`<>:"/\|?*`), convert concat paths to POSIX slashes, and auto-detect `ffmpeg.exe` / Windows system fonts for contact sheets. If `ffmpeg` is not installed on Windows, run `winget install Gyan.FFmpeg` and reopen the terminal.

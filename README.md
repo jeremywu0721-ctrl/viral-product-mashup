@@ -1,6 +1,6 @@
 # Viral Product Mashup (双爆款/多段产品混剪通用 Skill)
 
-面向千川、微信小店、抖音、小红书 9:16 竖屏带货投流素材的跨模型通用 Agent Skill。**零额外 AI 模型依赖**（仅需 Python 3 标准库 + `ffmpeg`/`ffprobe`），兼容 **Google Antigravity**、**Codex**、**Claude Code**、**Gemini** 等所有支持 `SKILL.md` 规范的 AI 工具。
+面向千川、微信小店、抖音、小红书 9:16 竖屏带货投流素材的跨模型、全平台通用 Agent Skill（支持 **Windows / macOS / Linux**）。**零额外 AI 模型依赖**（仅需 Python 3 标准库 + `ffmpeg`/`ffprobe`），兼容 **Google Antigravity**、**Codex**、**Claude Code**、**Gemini** 等所有支持 `SKILL.md` 规范的 AI 工具。
 
 ## 核心规则
 
@@ -17,6 +17,7 @@
 viral-product-mashup/
 ├── SKILL.md                        # 跨模型通用技能指令
 ├── README.md                       # 安装与使用说明
+├── install_windows.ps1             # Windows 一键安装与环境自检脚本
 └── scripts/
     ├── organize_and_group.py       # 按作者/品类分类归档 + 生成合法同组配对
     ├── probe_and_scenes.py         # 探测分辨率/时长 + 静音断句 + 镜头切点 + 1秒缩略图拼图
@@ -26,21 +27,36 @@ viral-product-mashup/
 ## 环境依赖
 
 - Python 3.9+（仅使用标准库，无需 `pip install`）
+  - Windows：`winget install Python.Python.3.12`（命令行使用 `python` 或 `py -3`）
+  - macOS / Linux：命令行使用 `python3`
 - `ffmpeg` 与 `ffprobe`
-  - macOS: `brew install ffmpeg`
-  - Ubuntu/Debian: `sudo apt-get install ffmpeg`
+  - **Windows**：`winget install Gyan.FFmpeg`（或 `choco install ffmpeg` / `scoop install ffmpeg`；安装完成后请重启终端或 AI 客户端使 PATH 生效）
+  - **macOS**：`brew install ffmpeg`
+  - **Ubuntu/Debian**：`sudo apt-get install ffmpeg`
 
 ## 如何在各 AI 工具中安装使用
 
-### 1. Codex
-将本目录复制到 `~/.codex/skills/viral-product-mashup/`，重启或新开对话即可自动触发。
+### Windows 一键安装（推荐）
+在 PowerShell 中进入本仓库目录并运行：
 
-### 2. Google Antigravity
-将本目录放入 Antigravity 的全局或工作区 `skills/viral-product-mashup/` 目录（或通过 `/migrate-agent-settings` 从 `~/.codex/skills/` 导入）。
+```powershell
+# 安装到 Antigravity 全局目录（默认）
+powershell -ExecutionPolicy Bypass -File .\install_windows.ps1
 
-### 3. Claude Code / 其他支持 Agent Skills 的工具
-将本目录放入 `.claude/skills/viral-product-mashup/` 或 `~/.claude/skills/viral-product-mashup/`。
+# 或一次性安装到 Antigravity + Codex + Claude Code
+powershell -ExecutionPolicy Bypass -File .\install_windows.ps1 -Target all
+```
 
-### 4. 典型触发话术
+脚本会自动复制技能文件并检查本机 `python` 与 `ffmpeg` 环境。
+
+### 手动安装路径参考
+
+| AI 工具 | Windows 路径 | macOS / Linux 路径 |
+| :--- | :--- | :--- |
+| **Google Antigravity** | `%USERPROFILE%\.gemini\config\skills\viral-product-mashup\` | `~/.gemini/config/skills/viral-product-mashup/` |
+| **Codex** | `%USERPROFILE%\.codex\skills\viral-product-mashup\` | `~/.codex/skills/viral-product-mashup/` |
+| **Claude Code** | `%USERPROFILE%\.claude\skills\viral-product-mashup\` | `~/.claude/skills/viral-product-mashup/` |
+
+### 典型触发话术
 - “帮我把 `原素材/` 按作者和品类分类归档，保留原文件名。”
 - “从 `青菀-中焦贴` 里挑两条不重合的素材做一条 9:16 混剪，保人声配统一 BGM，按 12.29-余甘-中焦贴1 命名。”
