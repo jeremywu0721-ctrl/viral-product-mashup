@@ -2,6 +2,8 @@
 """Probe source videos, detect scene cuts and speech silence pauses, and build 1s contact sheets.
 Zero external ML dependencies: uses Python stdlib + ffmpeg/ffprobe only."""
 
+from __future__ import annotations
+
 import argparse
 import json
 import math

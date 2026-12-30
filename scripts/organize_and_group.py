@@ -3,6 +3,8 @@
 optionally rank by single-video ad spend (JSON or exported Qianchuan/WeChat Shop CSV),
 and generate valid same-author, same-category mashup combinations."""
 
+from __future__ import annotations
+
 import argparse
 import csv
 import itertools
