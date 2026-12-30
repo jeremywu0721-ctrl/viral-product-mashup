@@ -22,7 +22,8 @@ viral-product-mashup/
 └── scripts/
     ├── organize_and_group.py       # 按作者/品类分类归档 + 生成合法同组配对
     ├── probe_and_scenes.py         # 探测分辨率/时长 + 静音断句 + 镜头切点 + 1秒缩略图拼图
-    └── render_mashup.py            # 9:16 归一化渲染 + 转场 + 人声/BGM/音效混音 + QA 抽帧
+    ├── render_mashup.py            # 9:16 归一化渲染 + 转场 + 人声/BGM/音效混音 + QA 抽帧
+    └── export_jianying_draft.py    # 导出剪映/CapCut 原生可编辑草稿（兼容 capcut-cli）
 ```
 
 ## 环境依赖
@@ -34,6 +35,7 @@ viral-product-mashup/
   - **Windows**：`winget install Gyan.FFmpeg`（或 `choco install ffmpeg` / `scoop install ffmpeg`；安装完成后请重启终端或 AI 客户端使 PATH 生效）
   - **macOS**：`brew install ffmpeg`
   - **Ubuntu/Debian**：`sudo apt-get install ffmpeg`
+- **可选剪映命令行增强**：[`capcut-cli`](https://github.com/renezander030/capcut-cli)（需 Node.js ≥ 18，`npm install -g capcut-cli`）。不安装也可直接用 `export_jianying_draft.py` 生成标准明文草稿；推荐搭配 **剪映专业版 5.9.x** 或 **国际版 CapCut** 打开（剪映 6.0+ 会加密本地草稿）。
 
 ## 如何在各 AI 工具中安装使用
 
@@ -61,3 +63,4 @@ powershell -ExecutionPolicy Bypass -File .\install_windows.ps1 -Target all
 ### 典型触发话术
 - “帮我把 `原素材/` 按作者和品类分类归档，保留原文件名。”
 - “从 `青菀-中焦贴` 里挑两条不重合的素材做一条 9:16 混剪，保人声配统一 BGM，按 12.29-余甘-中焦贴1 命名。”
+- “把刚才这套剪辑方案直接导出为剪映草稿（放到剪映草稿目录，方便我打开剪映精修）。”

@@ -1,6 +1,6 @@
 ---
 name: viral-product-mashup
-description: Fetch high-spend Qianchuan and WeChat Shop product videos by single-video ad spend (highest to lowest), organize them into same-author and same-category folders preserving original titles, and remix two to four videos into a cohesive 9:16 vertical short video (1080x1920, 30fps) with zero extra ML model dependencies. Use whenever the user asks to scrape or fetch top-spending footage (按消耗扒素材, 千川扒素材, 微信小店扒素材), mash up, splice, or batch-remix product videos (混剪, 双爆款拼接, 千川混剪, 微信小店混剪, 素材分类归档, 爆款素材融合), organize raw footage by author and category, or render linear A+B / A+B+C remixes with vocal-focused audio, unified BGM, and transition SFX.
+description: Fetch high-spend Qianchuan and WeChat Shop product videos by single-video ad spend (highest to lowest), organize them into same-author and same-category folders preserving original titles, and remix two to four videos into either a rendered 9:16 vertical short video (1080x1920, 30fps) or an editable JianYing Pro (剪映) / CapCut project draft with zero extra ML model dependencies. Use whenever the user asks to scrape or fetch top-spending footage (按消耗扒素材, 千川扒素材, 微信小店扒素材), mash up, splice, or batch-remix product videos (混剪, 双爆款拼接, 千川混剪, 微信小店混剪, 素材分类归档, 爆款素材融合), export JianYing/CapCut drafts (导出剪映草稿, 剪映协同, 剪映工程, capcut-cli), organize raw footage by author and category, or render linear A+B / A+B+C remixes with vocal-focused audio, unified BGM, and transition SFX.
 ---
 # Viral Product Mashup
 
@@ -26,6 +26,7 @@ This skill uses only Python 3 standard library plus `ffmpeg`/`ffprobe` (zero ext
 - The user wants to organize raw product footage into clear `作者-品类` folders while preserving original filenames.
 - The user wants to remix 2-4 viral videos from the same author and category into new 9:16 ad creatives.
 - The user wants to strip conflicting background audio, preserve original voiceover, and lay a unified BGM plus transition SFX across stitched segments.
+- The user wants to export the planned mashup as an editable **JianYing Pro (剪映) / CapCut draft** (optionally working alongside `capcut-cli`) for manual fine-tuning in the desktop editor.
 
 ## Steps
 
@@ -134,9 +135,11 @@ Write `plan.json`:
 }
 ```
 
-### 4. Render the 9:16 Master Video
+### 4. Render the 9:16 Master Video **or** Export an Editable JianYing / CapCut Draft
 
-Run `scripts/render_mashup.py`:
+From the same `plan.json`, choose direct MP4 rendering, editable JianYing/CapCut draft export, or both:
+
+#### Option 4A: Direct 9:16 MP4 Render (`scripts/render_mashup.py`)
 
 ```bash
 # macOS / Linux
@@ -152,6 +155,24 @@ The script automatically:
 - Normalizes all clips (regardless of mixed `540x960 60fps`, `720x1280 50fps`, or `1080x1920 30fps` inputs) to `1080x1920`, `30fps`, `yuv420p`, `H.264`, `AAC 48kHz stereo` without cropping away bottom compliance disclaimers.
 - Applies short transitions at segment boundaries, cleans/levels original voiceover, mixes unified BGM with sidechain ducking, triggers transition SFX at each cut point, and normalizes final loudness to `-14 LUFS`.
 - Exports a 6-frame QA sheet (`qa_contact.jpg`) and prints `ffprobe` verification JSON.
+
+#### Option 4B: JianYing / CapCut Editable Draft Export (`scripts/export_jianying_draft.py`)
+
+When the user wants to open the timeline in **剪映专业版 (JianYing Pro)** or **CapCut** for manual polishing (subtitles, stickers, filters, volume tweaks) before exporting:
+
+```bash
+# macOS / Linux (auto-detects ~/Movies/JianyingPro/.../com.lveditor.draft or falls back to ./剪映草稿)
+python3 scripts/export_jianying_draft.py --plan ./mashup_work/plan.json
+
+# Windows (PowerShell / CMD; auto-detects %LOCALAPPDATA%\JianyingPro\...\com.lveditor.draft)
+python scripts/export_jianying_draft.py --plan ./mashup_work/plan.json
+
+# Portable draft (copies source media into <draft>/Resources/media/) to a custom folder
+python3 scripts/export_jianying_draft.py --plan ./mashup_work/plan.json --drafts-root ./剪映草稿 --copy-media
+```
+
+- Writes `draft_content.json` (JianYing), `draft_info.json` (CapCut), and `draft_meta_info.json` with exact microsecond `source_timerange`/`target_timerange`, 9:16 `1080x1920 30fps` canvas, main video track, separate BGM audio track, and cut-point SFX track — **zero extra dependencies**.
+- If [`capcut-cli`](https://github.com/renezander030/capcut-cli) (`npm install -g capcut-cli`) is installed, automatically runs `capcut info` to verify interoperability so the user or agent can continue editing via `capcut transition --jianying`, `capcut audio-fade`, `capcut texts`, etc.
 
 ### 5. Run Visual and Technical QA
 
@@ -170,3 +191,4 @@ Before handing off the rendered MP4:
 - **Cross-author leakage**: If filenames do not follow standard `日期-作者-品类` conventions, verify the author and product visually on the contact sheets before approving any pairing.
 - **Keep bottom safe**: Always use aspect-preserving scaling (`1080x1920`) without aggressive zoom/crop so the mandatory bottom legal disclaimer stays 100% readable.
 - **Windows compatibility**: All scripts force UTF-8 I/O (preventing GBK/cp936 crashes on Chinese filenames), sanitize Windows-illegal filename characters (`<>:"/\|?*`), convert concat paths to POSIX slashes, and auto-detect `ffmpeg.exe` / Windows system fonts for contact sheets. If `ffmpeg` is not installed on Windows, run `winget install Gyan.FFmpeg` and reopen the terminal.
+- **JianYing 6.0+ draft encryption**: Domestic JianYing Pro 6.0+ encrypts local `draft_content.json` files. Plaintext drafts generated by `export_jianying_draft.py` and `capcut-cli` work best with **JianYing Pro 5.9.x** or **international CapCut Desktop**.

@@ -55,3 +55,10 @@ if ($ffmpegCmd) {
     Write-Host "[WARN] ffmpeg not found. Install via: winget install Gyan.FFmpeg" -ForegroundColor Yellow
     Write-Host "       (Restart terminal / AI client after installing ffmpeg so PATH updates.)" -ForegroundColor Yellow
 }
+
+$capcutCmd = Get-Command capcut -ErrorAction SilentlyContinue
+if ($capcutCmd) {
+    Write-Host "[OK] capcut-cli found: $($capcutCmd.Source)" -ForegroundColor Green
+} else {
+    Write-Host "[INFO] Optional: install capcut-cli (`npm install -g capcut-cli`) for extra JianYing/CapCut CLI editing." -ForegroundColor Gray
+}
